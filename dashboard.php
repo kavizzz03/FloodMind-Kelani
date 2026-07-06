@@ -601,7 +601,7 @@ $chartData = $pdo->query($chartQuery)->fetchAll();
                         <a href="historical_analytics.php" class="analysis-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-3 px-4 text-center text-xs font-bold text-slate-200 transition-all flex items-center justify-center gap-2">
                             <span class="text-base">📜</span> Past Water Level Analysis
                         </a>
-                        <a href="future_prediction.php" class="analysis-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-3 px-4 text-center text-xs font-bold text-slate-200 transition-all flex items-center justify-center gap-2">
+                        <a href="get_dashboard_data.php" class="analysis-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-3 px-4 text-center text-xs font-bold text-slate-200 transition-all flex items-center justify-center gap-2">
                             <span class="text-base">🔮</span> Future Water Level Prediction
                         </a>
                     </div>

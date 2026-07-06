@@ -1,0 +1,38 @@
+{
+    "day1": {
+        "Norwood": 2.18,
+        "Kithulgala": 3.34,
+        "Deraniyagala": 0.91,
+        "Holombuwa": 2.85,
+        "Glencourse": 14.0,
+        "Hanwella": 7.25,
+        "Nagalagam Street": 1.93
+    },
+    "day2": {
+        "Norwood": 2.3,
+        "Kithulgala": 3.59,
+        "Deraniyagala": 2.45,
+        "Holombuwa": 3.59,
+        "Glencourse": 13.11,
+        "Hanwella": 4.75,
+        "Nagalagam Street": 1.63
+    },
+    "day3": {
+        "Norwood": 2.21,
+        "Kithulgala": 3.56,
+        "Deraniyagala": 2.33,
+        "Holombuwa": 2.51,
+        "Glencourse": 14.3,
+        "Hanwella": 7.13,
+        "Nagalagam Street": 1.03
+    },
+    "day4": {
+        "Norwood": 2.19,
+        "Kithulgala": 3.41,
+        "Deraniyagala": 2.34,
+        "Holombuwa": 1.54,
+        "Glencourse": 12.43,
+        "Hanwella": 5.93,
+        "Nagalagam Street": 1.21
+    }
+}

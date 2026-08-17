@@ -91,13 +91,14 @@ if ($previousLevel && isset($previousLevel['scaled_depth_meters'])) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FloodMind Kelani – Loading</title>
+     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         * { font-family: 'Inter', sans-serif; }
         .hero-bg {
             background: linear-gradient(135deg, rgba(15,23,42,0.85) 0%, rgba(15,23,42,0.92) 100%),
-                        url('https://images.unsplash.com/photo-1541701494587-cb58502866ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+                        url('https://newsarenaindia.com/_next/image?url=https%3A%2F%2Fimages.newsarenaindia.com%2Ffloodedjpg_1764426024098.jpg&w=828&q=75');
             background-size: cover;
             background-position: center;
             background-attachment: fixed;

@@ -9,9 +9,9 @@ def save_prediction(
         flood_status):
 
     conn = get_connection()
-
     cursor = conn.cursor()
 
+    # Using an upsert command to safely update values if the log record combination already exists
     sql = """
     INSERT INTO future_predictions
     (
@@ -24,8 +24,12 @@ def save_prediction(
     )
     VALUES
     (
-        %s,%s,%s,%s,%s,%s
+        %s, %s, %s, %s, %s, %s
     )
+    ON DUPLICATE KEY UPDATE
+        predicted_water_level = VALUES(predicted_water_level),
+        predicted_rainfall = VALUES(predicted_rainfall),
+        flood_status = VALUES(flood_status);
     """
 
     cursor.execute(

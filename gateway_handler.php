@@ -2,63 +2,46 @@
 // gateway_handler.php
 header('Content-Type: application/json');
 
-$action = isset($_POST['action']) ? $_POST['action'] : (isset($_GET['action']) ? $_GET['action'] : '');
+$action = $_REQUEST['action'] ?? null;
+$target = $_REQUEST['target'] ?? null;
 
-if ($action === 'create_schedule') {
-    $host = '127.0.0.1'; $db = 'floodmind kelani'; $user = 'root'; $pass = '';
-    try {
-        $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
-        ]);
-    } catch (\PDOException $e) {
-        echo json_encode(["status" => "error", "message" => "Database down"]);
-        exit;
-    }
-
-    $stations = isset($_POST['stations']) ? $_POST['stations'] : []; // Array of IDs
-    $datetime = isset($_POST['execution_time']) ? $_POST['execution_time'] : '';
-
-    if (empty($stations) || empty($datetime)) {
-        echo json_encode(["status" => "error", "message" => "Missing Stations or Target Date/Time Allocation"]);
-        exit;
-    }
-
-    $station_string = implode(',', array_map('intval', $stations));
-    $formatted_datetime = date('Y-m-d H:i:s', strtotime($datetime));
-
-    $stmt = $pdo->prepare("INSERT INTO scheduled_jobs (station_ids, target_execution) VALUES (?, ?)");
-    $stmt->execute([$station_string, $formatted_datetime]);
-
-    echo json_encode(["status" => "success", "message" => "Targeted schedule registered for: " . $formatted_datetime]);
+if (!$action) {
+    echo json_encode(['status' => 'error', 'message' => 'No directive action supplied']);
     exit;
 }
 
-// Fallback legacy proxy actions for real-time manual triggers
-$target = isset($_GET['target']) ? $_GET['target'] : '';
-$command = "";
+// Configured local Python Bridge listener (e.g., Flask/FastAPI running on 5000)
+$bridgeUrl = "http://127.0.0.1:5000/api/command";
 
-if ($action === 'poll') {
-    $command = ($target === 'ALL') ? "POLL_ALL" : "POLL_STATION:" . intval($target);
-} elseif ($action === 'toggle_auto') {
-    $command = "TOGGLE_AUTO";
-} elseif ($action === 'set_interval') {
-    // FIX: Capture the interval seconds passed inside the 'target' URL parameter
-    $command = "SET_INTERVAL:" . intval($target);
+$payload = json_encode([
+    'action' => $action,
+    'target' => $target,
+    'timestamp' => time()
+]);
+
+// Initialize cURL with tight timeout settings
+$ch = curl_init($bridgeUrl);
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST           => true,
+    CURLOPT_POSTFIELDS     => $payload,
+    CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+    CURLOPT_CONNECTTIMEOUT => 2, // 2s connection timeout
+    CURLOPT_TIMEOUT        => 3  // 3s total timeout
+]);
+
+$response = curl_exec($ch);
+$curlError = curl_error($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($response === false || $httpCode !== 200) {
+    http_response_code(502); // Bad Gateway
+    echo json_encode([
+        'status' => 'error',
+        'message' => 'Python service communication failure (' . ($curlError ?: "HTTP $httpCode") . ')'
+    ]);
+    exit;
 }
 
-if ($command !== "") {
-    $fp = @fsockopen("127.0.0.1", 65432, $errno, $errstr, 1);
-    if ($fp) {
-        fwrite($fp, $command . "\n");
-        $res = stream_get_contents($fp);
-        fclose($fp);
-        echo json_encode(["status" => "success", "message" => trim($res)]);
-    } else {
-        echo json_encode(["status" => "error", "message" => "Python service communication failure"]);
-    }
-    exit;
-} else {
-    // Catch-all response for unhandled action parameters
-    echo json_encode(["status" => "error", "message" => "Invalid or unhandled gateway directive: " . htmlspecialchars($action)]);
-    exit;
-}
+echo $response;

@@ -1,5 +1,7 @@
 <?php
-// fetch_subscribers.php
+// ==========================================
+// fetch_subscribers.php – Optimized for 100k+ users
+// ==========================================
 header('Content-Type: application/json');
 
 // Timezone Configuration
@@ -16,7 +18,6 @@ if ($conn->connect_error) {
     echo json_encode(['error' => 'Database Connection Severed: ' . $conn->connect_error]);
     exit;
 }
-
 $conn->set_charset("utf8mb4");
 
 $action = $_GET['action'] ?? 'fetch_subscribers';
@@ -75,15 +76,21 @@ if ($action === 'get_options') {
     exit;
 }
 
-// --- ACTION 2: Fetch Subscribers with Multi-Field & Station Filtering ---
+// --- ACTION 2: Fetch Subscribers with per_page support ---
 $search          = trim($_GET['search'] ?? '');
 $district        = trim($_GET['district'] ?? '');
 $local_authority = trim($_GET['local_authority'] ?? '');
 $gn_zone         = trim($_GET['gn_zone'] ?? '');
 $station_id      = trim($_GET['station_id'] ?? '');
 $page            = (int)($_GET['page'] ?? 1);
-$limit           = 50;
-$offset          = ($page - 1) * $limit;
+$per_page        = isset($_GET['per_page']) ? (int)$_GET['per_page'] : 25;
+
+// Sanitize per_page – prevent negative, zero, or huge values
+if ($per_page < 1) $per_page = 10;
+if ($per_page > 200) $per_page = 200; // Cap at 200 to avoid memory issues
+
+$limit  = $per_page;
+$offset = ($page - 1) * $limit;
 
 $whereClauses = ["1=1"];
 $params = [];
@@ -137,6 +144,8 @@ $totalRecords = $stmtCount->get_result()->fetch_assoc()['total'];
 $stmtCount->close();
 
 // Retrieve Paginated Subscribers
+// NOTE: For huge datasets, ensure you have indexes on phone_number, full_name, email, district, local_authority, gn_zone.
+// See index recommendations at the end of this file.
 $dataQuery = "
     SELECT u.phone_number, u.full_name, u.email, u.address, u.district, u.local_authority, u.gn_zone 
     FROM user_subscribers u 
@@ -169,3 +178,27 @@ echo json_encode([
     'pages'        => ceil($totalRecords / $limit),
     'current_page' => $page
 ]);
+
+/*
+==========================================
+DATABASE INDEX RECOMMENDATIONS (for 100k+ users)
+==========================================
+Run these in your MySQL console or phpMyAdmin:
+
+CREATE INDEX idx_phone ON user_subscribers(phone_number);
+CREATE INDEX idx_email ON user_subscribers(email);
+CREATE INDEX idx_full_name ON user_subscribers(full_name);
+CREATE INDEX idx_district ON user_subscribers(district);
+CREATE INDEX idx_local_authority ON user_subscribers(local_authority);
+CREATE INDEX idx_gn_zone ON user_subscribers(gn_zone);
+CREATE INDEX idx_created_at ON user_subscribers(created_at);
+
+For full-text search (MUCH faster than LIKE '%...%' on name/email):
+ALTER TABLE user_subscribers ADD FULLTEXT idx_fulltext (full_name, email);
+
+Then modify the search clause to use:
+WHERE MATCH(full_name, email) AGAINST(? IN NATURAL LANGUAGE MODE)
+instead of multiple LIKEs.
+==========================================
+*/
+?>
